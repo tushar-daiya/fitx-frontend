@@ -48,8 +48,9 @@ export function PaywallGuard({ children }: { children: React.ReactNode }) {
   const featured =
     paid.find((p) => p.popular) ?? paid.find((p) => p.id === "3m") ?? paid[0];
   const months = featured ? Math.round(featured.days / 30) : 0;
+  const abroad = !!user?.phone && !user.phone.startsWith("+91") && featured?.price_usd != null;
   const featuredNote = featured
-    ? t("c.pw.featured").replace("{price}", String(featured.price)).replace("{period}", months === 1 ? t("c.pw.1month") : t("c.pw.months").replace("{n}", String(months)))
+    ? t(abroad ? "c.pw.featured_usd" : "c.pw.featured").replace("{price}", String(abroad ? featured.price_usd : featured.price)).replace("{period}", months === 1 ? t("c.pw.1month") : t("c.pw.months").replace("{n}", String(months)))
     : t("c.pw.upi");
   const hadAnyPlan = hadTrial || (status?.history.length ?? 0) > 0;
   // iPhone: no buying or pointing to purchases from inside the app (App Store rules).

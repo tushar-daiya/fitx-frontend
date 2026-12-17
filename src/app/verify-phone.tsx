@@ -17,6 +17,7 @@ import { useAuthStore } from "@/src/store/auth";
 import { COLORS, RADIUS, SPACING, FONTS } from "@/src/theme";
 import { Logo } from "@/src/Logo";
 import { AuthVideoBackground } from "@/src/AuthVideoBackground";
+import { PhoneField, defaultCountry, toE164 } from "@/src/PhoneField";
 import { useT } from "@/src/store/i18n";
 
 // Landing screen for existing users who don't yet have a verified phone on
@@ -29,6 +30,7 @@ export default function VerifyPhone() {
   const t = useT();
   const { collectPhone, resendOtp, user } = useAuthStore();
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState(defaultCountry());
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function VerifyPhone() {
     if (!phone) return Alert.alert(t("a.required"), t("a.enterPhone"));
     setBusy(true);
     try {
-      const fullPhone = `+91${phone.trim()}`;
+      const fullPhone = toE164(country, phone);
       await collectPhone(fullPhone);
       router.replace({
         pathname: "/verify-otp",
@@ -82,21 +84,7 @@ export default function VerifyPhone() {
               {t("a.vp.sub")}
             </Text>
 
-            <View style={styles.phoneRow}>
-              <View style={styles.phonePrefix}>
-                <Text style={styles.phonePrefixText}>+91</Text>
-              </View>
-              <TextInput
-                testID="verify-phone-input"
-                placeholder={t("a.phoneHint")}
-                placeholderTextColor={COLORS.textMuted}
-                keyboardType="number-pad"
-                maxLength={10}
-                value={phone}
-                onChangeText={(v) => setPhone(v.replace(/[^0-9]/g, ""))}
-                style={styles.phoneInput}
-              />
-            </View>
+            <PhoneField testID="verify-phone-input" country={country} onCountry={setCountry} value={phone} onChange={setPhone} />
 
             <TouchableOpacity testID="verify-phone-submit" style={styles.primaryBtn} onPress={onSubmit} disabled={busy}>
               {busy ? <ActivityIndicator color={COLORS.onAccent} /> : <Text style={styles.primaryBtnText}>{t("a.sendCode")}</Text>}

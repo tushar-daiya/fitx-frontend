@@ -19,6 +19,7 @@ import Constants from "expo-constants";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, setToken } from "@/src/lib/api";
 import { useAuthStore } from "@/src/store/auth";
+import { PhoneField, defaultCountry, toE164 } from "@/src/PhoneField";
 import { useI18nStore, useT } from "@/src/store/i18n";
 import { COLORS, RADIUS, SPACING, FONTS } from "@/src/theme";
 
@@ -56,13 +57,14 @@ export default function Settings() {
   const p = user?.profile;
   const [changingPhone, setChangingPhone] = useState(false);
   const [newPhone, setNewPhone] = useState("");
+  const [newCountry, setNewCountry] = useState(defaultCountry());
   const [phoneBusy, setPhoneBusy] = useState(false);
 
   const onChangePhone = async () => {
     if (!newPhone.trim()) return Alert.alert(t("c.required"), t("c.set.enter_new_phone"));
     setPhoneBusy(true);
     try {
-      const fullPhone = `+91${newPhone.trim()}`;
+      const fullPhone = toE164(newCountry, newPhone);
       await changePhoneRequest(fullPhone);
       setChangingPhone(false);
       router.push({
@@ -239,21 +241,7 @@ export default function Settings() {
           </View>
           {changingPhone && (
             <View style={{ marginBottom: 12 }}>
-              <View style={{ flexDirection: "row" }}>
-                <View style={styles.phonePrefix}>
-                  <Text style={{ color: COLORS.textPrimary, fontFamily: FONTS.bodyBold, fontSize: 16 }}>+91</Text>
-                </View>
-                <TextInput
-                  testID="change-phone-input"
-                  placeholder={t("c.set.phone_ph")}
-                  placeholderTextColor={COLORS.textMuted}
-                  keyboardType="number-pad"
-                  maxLength={10}
-                  value={newPhone}
-                  onChangeText={(v) => setNewPhone(v.replace(/[^0-9]/g, ""))}
-                  style={[styles.field, { flex: 1 }]}
-                />
-              </View>
+              <PhoneField testID="change-phone-input" country={newCountry} onCountry={setNewCountry} value={newPhone} onChange={setNewPhone} style={{ marginBottom: 0 }} />
               <TouchableOpacity
                 testID="change-phone-submit"
                 style={[styles.cta, { marginTop: 10 }]}

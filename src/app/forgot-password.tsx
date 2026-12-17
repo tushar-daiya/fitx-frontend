@@ -17,6 +17,7 @@ import { useAuthStore } from "@/src/store/auth";
 import { COLORS, RADIUS, SPACING, FONTS } from "@/src/theme";
 import { Logo } from "@/src/Logo";
 import { AuthVideoBackground } from "@/src/AuthVideoBackground";
+import { PhoneField, defaultCountry, toE164 } from "@/src/PhoneField";
 import { useT } from "@/src/store/i18n";
 
 export default function ForgotPassword() {
@@ -24,13 +25,14 @@ export default function ForgotPassword() {
   const t = useT();
   const { requestPasswordReset } = useAuthStore();
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState(defaultCountry());
   const [busy, setBusy] = useState(false);
 
   const onSubmit = async () => {
     if (!phone) return Alert.alert(t("a.required"), t("a.enterPhone"));
     setBusy(true);
     try {
-      const fullPhone = `+91${phone.trim()}`;
+      const fullPhone = toE164(country, phone);
       await requestPasswordReset(fullPhone);
       router.push({
         pathname: "/verify-otp",
@@ -53,21 +55,7 @@ export default function ForgotPassword() {
             <Text style={styles.heading}>{t("a.fp.heading")}</Text>
             <Text style={styles.sub}>{t("a.fp.sub")}</Text>
 
-            <View style={styles.phoneRow}>
-              <View style={styles.phonePrefix}>
-                <Text style={styles.phonePrefixText}>+91</Text>
-              </View>
-              <TextInput
-                testID="forgot-password-phone"
-                placeholder={t("a.phoneHint")}
-                placeholderTextColor={COLORS.textMuted}
-                keyboardType="number-pad"
-                maxLength={10}
-                value={phone}
-                onChangeText={(v) => setPhone(v.replace(/[^0-9]/g, ""))}
-                style={styles.phoneInput}
-              />
-            </View>
+            <PhoneField testID="forgot-password-phone" country={country} onCountry={setCountry} value={phone} onChange={setPhone} />
 
             <TouchableOpacity testID="forgot-password-submit" style={styles.primaryBtn} onPress={onSubmit} disabled={busy}>
               {busy ? <ActivityIndicator color={COLORS.onAccent} /> : <Text style={styles.primaryBtnText}>{t("a.sendCode")}</Text>}

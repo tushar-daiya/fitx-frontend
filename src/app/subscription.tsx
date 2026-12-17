@@ -106,10 +106,11 @@ function buildRazorpayHtml(order: PaymentOrder): string {
 export default function Subscription() {
   const router = useRouter();
   const t = useT();
-  const { refresh } = useAuthStore();
+  const { refresh, user } = useAuthStore();
   const { firstRun: firstRunParam } = useLocalSearchParams<{ firstRun?: string }>();
   const firstRun = firstRunParam === "1";
-  const [region, setRegion] = useState<Region>("in");
+  // Pay in INR for Indian numbers, USD for everyone else (they can still switch).
+  const [region, setRegion] = useState<Region>(user?.phone && !user.phone.startsWith("+91") ? "global" : "in");
   const [selected, setSelected] = useState<string>("");
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);

@@ -20,6 +20,7 @@ import { Logo } from "@/src/Logo";
 import { AuthVideoBackground } from "@/src/AuthVideoBackground";
 import { clearPendingReferral, getPendingReferral, sanitizeCode, REFERRAL_CODE_LENGTH } from "@/src/lib/referral";
 import { useReferralCheck } from "@/src/hooks/useReferralCheck";
+import { PhoneField, defaultCountry, toE164 } from "@/src/PhoneField";
 import { useT } from "@/src/store/i18n";
 
 export default function Signup() {
@@ -30,6 +31,7 @@ export default function Signup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState(defaultCountry());
   const [password, setPassword] = useState("");
   const [marketingOptIn, setMarketingOptIn] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,7 @@ export default function Signup() {
     try {
       const { phone: verifiedPhone } = await signup(
         email.trim(),
-        phone.trim(),
+        toE164(country, phone),
         password,
         name.trim(),
         { referralCode: referral.code, marketingOptIn },
@@ -111,21 +113,7 @@ export default function Signup() {
               onChangeText={setEmail}
               style={styles.input}
             />
-            <View style={styles.phoneRow}>
-              <View style={styles.phonePrefix}>
-                <Text style={styles.phonePrefixText}>+91</Text>
-              </View>
-              <TextInput
-                testID="signup-phone"
-                placeholder={t("a.phoneHint")}
-                placeholderTextColor={COLORS.textMuted}
-                keyboardType="number-pad"
-                maxLength={10}
-                value={phone}
-                onChangeText={(v) => setPhone(v.replace(/[^0-9]/g, ""))}
-                style={styles.phoneInput}
-              />
-            </View>
+            <PhoneField testID="signup-phone" country={country} onCountry={setCountry} value={phone} onChange={setPhone} />
             <TextInput
               testID="signup-password"
               placeholder={t("a.signup.pwPh")}
