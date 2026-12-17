@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Modal } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Modal, Platform } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { useSubscriptionPlans, useSubscriptionStatus } from "@/src/hooks/useSubscription";
 import { useAuthStore } from "@/src/store/auth";
@@ -12,7 +12,7 @@ export function PaywallGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const t = useT();
   const segments = useSegments();
-  const { data: status } = useSubscriptionStatus(!!user);
+  const { data: status, refetch } = useSubscriptionStatus(!!user);
   const { data: plans } = useSubscriptionPlans();
 
   // Note: the `trial_ended` analytics event is emitted server-side (see the
@@ -52,6 +52,10 @@ export function PaywallGuard({ children }: { children: React.ReactNode }) {
     ? t("c.pw.featured").replace("{price}", String(featured.price)).replace("{period}", months === 1 ? t("c.pw.1month") : t("c.pw.months").replace("{n}", String(months)))
     : t("c.pw.upi");
   const hadAnyPlan = hadTrial || (status?.history.length ?? 0) > 0;
+  // iPhone: no buying or pointing to purchases from inside the app (App Store rules).
+  // The user can start the free trial if eligible, otherwise just re-check their account.
+  const isIos = Platform.OS === "ios";
+  const iosCanTrial = isIos && !!trialPlan && !hadAnyPlan;
 
   return (
     <>
@@ -64,7 +68,15 @@ export function PaywallGuard({ children }: { children: React.ReactNode }) {
               {hadTrial ? t("c.pw.trial_expired") : hadAnyPlan ? t("c.pw.plan_expired") : t("c.pw.unlock")}
             </Text>
             <Text style={styles.body}>
-              {hadTrial
+              {isIos
+                ? hadTrial
+                  ? t("c.pw.ios_body_trial").replace("{n}", String(trialDays))
+                  : hadAnyPlan
+                  ? t("c.pw.ios_body_plan")
+                  : trialPlan
+                  ? t("c.pw.ios_body_start").replace("{n}", String(trialDays))
+                  : t("c.pw.ios_body_pick")
+                : hadTrial
                 ? t("c.pw.body_trial").replace("{n}", String(trialDays))
                 : hadAnyPlan
                 ? t("c.pw.body_plan")
@@ -75,19 +87,21 @@ export function PaywallGuard({ children }: { children: React.ReactNode }) {
             <TouchableOpacity
               testID="paywall-cta"
               style={styles.cta}
-              onPress={() => router.replace("/subscription" as any)}
+              onPress={() => (isIos && !iosCanTrial ? refetch() : router.replace("/subscription" as any))}
             >
               <Text style={styles.ctaText}>
-                {hadAnyPlan ? t("c.pw.choose") : t("c.pw.get_started")}
+                {isIos && !iosCanTrial ? t("c.pw.ios_recheck") : hadAnyPlan ? t("c.pw.choose") : t("c.pw.get_started")}
               </Text>
             </TouchableOpacity>
-            <Text style={styles.note}>
-              {hadAnyPlan
-                ? featuredNote
-                : trialPlan
-                ? t("c.pw.note_trial").replace("{n}", String(trialDays))
-                : featuredNote}
-            </Text>
+            {!isIos && (
+              <Text style={styles.note}>
+                {hadAnyPlan
+                  ? featuredNote
+                  : trialPlan
+                  ? t("c.pw.note_trial").replace("{n}", String(trialDays))
+                  : featuredNote}
+              </Text>
+            )}
           </View>
         </View>
       </Modal>

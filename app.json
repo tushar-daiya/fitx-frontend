@@ -14,7 +14,7 @@
       "icon": "./assets/images/icon-ios.png",
       "version": "3.0.0",
       "bundleIdentifier": "com.fitx.health.app",
-      "buildNumber": "9",
+      "buildNumber": "10",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "CFBundleDisplayName": "FitX",

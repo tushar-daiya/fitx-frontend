@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -120,6 +121,10 @@ export default function Subscription() {
     () => [...rawPlans.filter(isTrialPlan), ...rawPlans.filter((p) => !isTrialPlan(p))],
     [rawPlans],
   );
+  // iPhone: App Store rules mean the app can't sell or point to purchases, so only the
+  // free trial is offered here; paid plans are bought elsewhere and just show up on the account.
+  const isIos = Platform.OS === "ios";
+  const offered = React.useMemo(() => (isIos ? plans.filter(isTrialPlan) : plans), [isIos, plans]);
   const trialPlan = plans.find(isTrialPlan);
   const trialDays = trialPlan?.days ?? 7;
   const { data: status, refetch: refetchStatus } = useSubscriptionStatus();
@@ -129,14 +134,14 @@ export default function Subscription() {
 
   // Set default selected plan once plans load
   React.useEffect(() => {
-    if (plans.length > 0 && !selected) {
+    if (offered.length > 0 && !selected) {
       // First-run: preselect the trial if eligible, else the popular paid plan.
       const pick = firstRun
-        ? (trialPlan ?? plans.find((p) => p.popular) ?? plans[0])
-        : plans[0];
+        ? (trialPlan ?? offered.find((p) => p.popular) ?? offered[0])
+        : offered[0];
       setSelected(pick.id);
     }
-  }, [plans]);
+  }, [offered]);
 
   // First-run users who somehow already have an active plan skip this screen.
   React.useEffect(() => {
@@ -187,6 +192,7 @@ export default function Subscription() {
   };
 
   const payWithWebView = () => {
+    if (isIos) return;
     const currency = region === "in" ? "INR" : "USD";
     const plan = plans.find((p) => p.id === selected);
     const value = region === "in" ? plan?.price : usdPrice(plan);
@@ -284,7 +290,7 @@ export default function Subscription() {
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{firstRun ? t("c.sub.all_set") : t("c.sub.your_plans")}</Text>
         <Text style={styles.sub}>
-          {trialPlan
+          {trialPlan && !isIos
             ? t("c.sub.sub_trial").replace("{n}", String(trialDays))
             : t("c.sub.sub_plain")}
         </Text>
@@ -320,14 +326,18 @@ export default function Subscription() {
             <View style={styles.noticeBanner}>
               <Ionicons name="alert-circle" size={20} color={COLORS.error} />
               <Text style={styles.noticeText}>
-                {t("c.sub.expired_notice")}
+                {isIos ? t("c.sub.ios_expired") : t("c.sub.expired_notice")}
               </Text>
             </View>
           ) : (
             <View style={styles.welcomeBanner}>
               <Ionicons name="sparkles" size={20} color={COLORS.goldPremium} />
               <Text style={styles.welcomeText}>
-                {trialPlan
+                {isIos
+                  ? trialPlan
+                    ? t("c.sub.ios_welcome_trial").replace("{n}", String(trialDays))
+                    : t("c.sub.ios_none")
+                  : trialPlan
                   ? t("c.sub.welcome_trial").replace("{n}", String(trialDays))
                   : t("c.sub.welcome_plain")}
               </Text>
@@ -354,10 +364,16 @@ export default function Subscription() {
           </View>
         )}
 
-        <View style={styles.divider} />
-        <Text style={styles.title2}>{firstRun ? t("c.sub.pick_start") : t("c.sub.add_plan")}</Text>
+        {(!isIos || offered.length > 0) && (
+          <>
+            <View style={styles.divider} />
+            <Text style={styles.title2}>
+              {isIos ? t("c.sub.free_trial") : firstRun ? t("c.sub.pick_start") : t("c.sub.add_plan")}
+            </Text>
+          </>
+        )}
 
-        <View style={styles.regionRow}>
+        {!isIos && <View style={styles.regionRow}>
           <TouchableOpacity
             testID="region-in"
             onPress={() => {
@@ -400,12 +416,12 @@ export default function Subscription() {
               {t("c.sub.global")}
             </Text>
           </TouchableOpacity>
-        </View>
+        </View>}
 
-        {plans.map((p, idx) => {
+        {offered.map((p, idx) => {
           const trialCard = isTrialPlan(p);
           const showPaidHeader =
-            firstRun && !trialCard && (idx === 0 || isTrialPlan(plans[idx - 1]));
+            firstRun && !trialCard && (idx === 0 || isTrialPlan(offered[idx - 1]));
           const isSel = selected === p.id;
           const isActive = status?.active_plans.some((s) => s.plan === p.id);
           const isUpcoming = status?.upcoming_plans.some(
@@ -482,7 +498,7 @@ export default function Subscription() {
           );
         })}
 
-        {plans.length > 0 && !trialPlan && !firstRun && (
+        {!isIos && plans.length > 0 && !trialPlan && !firstRun && (
           <View style={styles.trialUsedCard}>
             <Ionicons
               name="checkmark-circle"
@@ -495,7 +511,7 @@ export default function Subscription() {
           </View>
         )}
 
-        <View style={styles.trustRow}>
+        {!isIos && <View style={styles.trustRow}>
           <Ionicons
             name="shield-checkmark"
             size={16}
@@ -504,10 +520,10 @@ export default function Subscription() {
           <Text style={styles.trustText}>
             {region === "in" ? t("c.sub.trust_in") : t("c.sub.trust_global")}
           </Text>
-        </View>
+        </View>}
       </ScrollView>
 
-      <SafeAreaView edges={["bottom"]}>
+      {(!isIos || offered.length > 0) && <SafeAreaView edges={["bottom"]}>
         <View style={styles.footer}>
           <TouchableOpacity
             testID="subscribe-btn"
@@ -522,7 +538,7 @@ export default function Subscription() {
             )}
           </TouchableOpacity>
         </View>
-      </SafeAreaView>
+      </SafeAreaView>}
 
       {webviewHtml && (
         <Modal visible animationType="slide">
