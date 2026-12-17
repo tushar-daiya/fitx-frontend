@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
+import { ensureLibraryAccess } from "@/src/lib/mediaAccess";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useScanMeal, useLogMeal } from "@/src/hooks/useMeals";
@@ -32,7 +33,7 @@ export default function Scan() {
     setResult(null);
     const perm = fromCamera
       ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      : await ensureLibraryAccess();
     if (!perm.granted) {
       Alert.alert(t("b.scan.perm"), t("b.scan.permMsg"));
       return;

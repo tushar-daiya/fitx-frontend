@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
+import { ensureLibraryAccess } from "@/src/lib/mediaAccess";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useAnalyzeForm } from "@/src/hooks/useForm";
@@ -22,17 +23,15 @@ export default function FormCorrector() {
   const analyzeForm = useAnalyzeForm();
 
   const upload = async () => {
-    let perm = await ImagePicker.getMediaLibraryPermissionsAsync();
-    if (perm.status !== "granted") {
-      if (!perm.canAskAgain) {
+    const access = await ensureLibraryAccess();
+    if (!access.granted) {
+      if (!access.canAskAgain) {
         Alert.alert(
           t("c.form.perm_title"),
           t("c.form.perm_msg")
         );
-        return;
       }
-      perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (perm.status !== "granted") return;
+      return;
     }
 
     const r = await ImagePicker.launchImageLibraryAsync({
