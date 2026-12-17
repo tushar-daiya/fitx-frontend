@@ -83,7 +83,13 @@ export async function apiFetch<T = unknown>(
     track("api_error", { endpoint, method, status: res.status });
     const d = data as any;
     const msg = d?.detail ?? d?.message ?? `Request failed (${res.status})`;
-    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    // FastAPI validation errors arrive as a list of {msg}; show them as plain text.
+    const text = Array.isArray(msg)
+      ? msg.map((m: any) => String(m?.msg ?? m).replace(/^Value error, /, "")).join("\n")
+      : typeof msg === "string"
+        ? msg
+        : JSON.stringify(msg);
+    throw new Error(text);
   }
   // Log successful mutations as user actions (GETs are covered by screen views).
   if (method !== "GET") {
