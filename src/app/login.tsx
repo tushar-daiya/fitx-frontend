@@ -17,6 +17,7 @@ import { useAuthStore } from "@/src/store/auth";
 import { COLORS, RADIUS, SPACING, FONTS } from "@/src/theme";
 import { Logo } from "@/src/Logo";
 import { AuthVideoBackground } from "@/src/AuthVideoBackground";
+import { PhoneField, defaultCountry, toE164 } from "@/src/PhoneField";
 import { useT } from "@/src/store/i18n";
 
 export default function Login() {
@@ -24,14 +25,18 @@ export default function Login() {
   const t = useT();
   const { login } = useAuthStore();
   const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<"email" | "phone">("email");
+  const [phone, setPhone] = useState("");
+  const [country, setCountry] = useState(defaultCountry());
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
   const onLogin = async () => {
-    if (!email || !password) return Alert.alert(t("a.required"), t("a.login.enterBoth"));
+    const identifier = mode === "email" ? email.trim() : phone ? toE164(country, phone) : "";
+    if (!identifier || !password) return Alert.alert(t("a.required"), t("a.login.enterBoth"));
     setBusy(true);
     try {
-      const result = await login(email.trim(), password);
+      const result = await login(identifier, password);
       if (result?.phoneVerificationRequired) {
         if (result.phone) {
           router.replace({
@@ -67,16 +72,34 @@ export default function Login() {
               <Text style={styles.heading}>{t("a.login.welcome")}</Text>
               <Text style={styles.sub}>{t("a.login.sub")}</Text>
 
-              <TextInput
-                testID="login-email"
-                placeholder={t("a.login.idPh")}
-                placeholderTextColor={COLORS.textMuted}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
-                style={styles.input}
-              />
+              <View style={styles.modeRow}>
+                {(["email", "phone"] as const).map((m) => (
+                  <TouchableOpacity
+                    key={m}
+                    testID={`login-mode-${m}`}
+                    onPress={() => setMode(m)}
+                    style={[styles.modeBtn, mode === m && styles.modeBtnActive]}
+                  >
+                    <Text style={[styles.modeText, mode === m && styles.modeTextActive]}>
+                      {m === "email" ? t("a.signup.email") : t("a.login.tabPhone")}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {mode === "email" ? (
+                <TextInput
+                  testID="login-email"
+                  placeholder={t("a.signup.email")}
+                  placeholderTextColor={COLORS.textMuted}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                  style={styles.input}
+                />
+              ) : (
+                <PhoneField testID="login-phone" country={country} onCountry={setCountry} value={phone} onChange={setPhone} />
+              )}
               <TextInput
                 testID="login-password"
                 placeholder={t("a.password")}
@@ -165,6 +188,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginBottom: SPACING.m,
   },
+  modeRow: { flexDirection: "row", marginBottom: SPACING.s, gap: 8 },
+  modeBtn: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceElevated,
+  },
+  modeBtnActive: { borderColor: COLORS.goldPremium },
+  modeText: { color: COLORS.textMuted, fontFamily: FONTS.bodyBold, fontSize: 14 },
+  modeTextActive: { color: COLORS.goldPremium },
   primaryBtn: {
     backgroundColor: COLORS.goldPremium,
     borderRadius: RADIUS.pill,
